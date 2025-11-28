@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VA Rendering | Project Gallery</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* ====================================================================================================
+           VA RENDERING - SPLIT SCREEN "FIT" ENGINE
+           ==================================================================================================== */
+
+        :root {
+            --primary-orange: #FF5722;
+            --primary-glow: rgba(255, 87, 34, 0.6);
+            --primary-dark: #0a0a0a;
+            --secondary-dark: #141414;
+            --text-color: #ffffff;
+            --main-gradient: linear-gradient(135deg, #FF5722 0%, #FF9800 100%);
+            --header-height: 70px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--primary-dark);
+            color: var(--text-color);
+            line-height: 1.6;
+            overflow-x: hidden; /* Prevent horizontal scroll */
+            background: radial-gradient(circle at 10% 50%, #1a100e 0%, #000000 100%);
+            background-attachment: fixed;
+        }
+
+        /* --- HEADER --- */
+        header {
+            position: fixed; top: 0; left: 0; width: 100%; height: var(--header-height); z-index: 1000;
+            background: rgba(10, 10, 10, 0.9); backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 87, 34, 0.1);
+        }
+        .container-nav { width: 100%; max-width: 1800px; margin: 0 auto; height: 100%; padding: 0 40px; }
+        .navbar { display: flex; justify-content: space-between; align-items: center; height: 100%; }
+        
+        .logo a { font-size: 1.8rem; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; text-decoration: none; color: #fff; }
+        .logo .va { color: var(--primary-orange); }
+        
+        nav { position: absolute; left: 50%; transform: translateX(-53%); }
+        nav ul { display: flex; list-style: none; gap: 30px; }
+        nav ul li a { font-weight: 700; text-transform: uppercase; font-size: 0.85rem; text-decoration: none; color: white; opacity: 0.7; transition: 0.3s; }
+        nav ul li a:hover { opacity: 1; color: var(--primary-orange); }
+        
+        .mobile-nav-toggle { display: none; }
+        .call-nav-button { display: none; }
+
+        /* --- SPLIT SCREEN WRAPPER (The Fix) --- */
+        /* Updated: Uses margin-top to clear header, and calc() to fit remaining screen exactly */
+        .split-wrapper {
+            display: flex;
+            margin-top: var(--header-height);     /* Pushes wrapper down below header */
+            height: calc(100vh - var(--header-height)); /* Exact remaining height */
+            width: 100%;
+            overflow: hidden; /* Lock scroll for the main view */
+        }
+
+        /* --- LEFT SIDE: HERO TEXT --- */
+        .hero-pane {
+            flex: 0 0 40%; /* Takes 40% width */
+            display: flex;
+            flex-direction: column;
+            justify-content: center; /* Perfect vertical center */
+            padding: 0 4% 0 6%;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero-pane h1 {
+            font-size: clamp(3rem, 5vw, 5rem);
+            font-weight: 900;
+            line-height: 1;
+            margin-bottom: 20px;
+            background: linear-gradient(to right, #fff, #ddd);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+        }
+
+        .hero-pane p {
+            font-size: 1.1rem;
+            color: #aaa;
+            max-width: 450px;
+            border-left: 4px solid var(--primary-orange);
+            padding-left: 20px;
+            margin-bottom: 40px;
+        }
+
+        .scroll-hint {
+            position: absolute; bottom: 40px; left: 6%;
+            font-size: 0.75rem; text-transform: uppercase; letter-spacing: 2px; color: #555;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .scroll-hint::before { content: ''; width: 30px; height: 1px; background: #444; }
+
+        /* --- RIGHT SIDE: GALLERY GRID --- */
+        .gallery-pane {
+            flex: 1; /* Takes remaining 60% width */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            position: relative;
+        }
+
+        /* The Grid */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 20px;
+            width: 100%;
+            height: 100%;
+            max-height: 80vh; /* Ensure it fits vertically */
+            max-width: 1000px;
+        }
+
+        /* Project Card */
+        .project-card {
+            background-color: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            overflow: hidden;
+            position: relative;
+            transition: all 0.4s ease;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+            opacity: 0; transform: translateX(30px); /* Start hidden for animation */
+        }
+
+        /* Hover Effects */
+        .project-card:hover { transform: scale(0.98); border-color: var(--primary-orange); z-index: 10; box-shadow: 0 0 30px rgba(255,87,34,0.2); }
+        
+        .project-image { width: 100%; height: 100%; }
+        .project-image img {
+            width: 100%; height: 100%; object-fit: cover;
+            transition: transform 0.6s ease, filter 0.4s ease;
+            filter: brightness(0.8) grayscale(20%);
+        }
+        .project-card:hover .project-image img { transform: scale(1.1); filter: brightness(1.1) grayscale(0%); }
+
+        /* Particles */
+        #particles { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+        .ember {
+            position: absolute; bottom: -10px; background: var(--primary-orange); border-radius: 50%;
+            opacity: 0; filter: blur(1px); box-shadow: 0 0 10px var(--primary-orange);
+            animation: floatUp linear forwards;
+        }
+
+        /* --- CONTACT SECTION (Below Scroll) --- */
+        #contact-bar { background: #050505; padding: 100px 0; border-top: 1px solid #222; position: relative; z-index: 10; }
+        .contact-container { max-width: 1200px; margin: 0 auto; padding: 0 20px; display: flex; justify-content: space-between; align-items: center; }
+        .contact-copy h2 { font-size: 2.5rem; background: var(--main-gradient); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
+        .contact-copy p { color: #888; margin-bottom: 0; }
+        .cta-button { background: var(--main-gradient); color: white; padding: 14px 32px; font-weight: 700; text-transform: uppercase; border-radius: 4px; text-decoration: none; display: inline-block; transition: 0.3s; }
+        .cta-button:hover { transform: translateY(-3px); box-shadow: 0 0 20px rgba(255,87,34,0.4); }
+
+        footer { text-align: center; padding: 40px; background: #020202; color: #444; font-size: 0.8rem; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes floatUp { 0% { transform: translateY(0) scale(1); opacity: 0; } 20% { opacity: 0.8; } 100% { transform: translateY(-100vh) scale(0); opacity: 0; } }
+        @keyframes slideIn { to { opacity: 1; transform: translateX(0); } }
+        .pop-in-visible { animation: slideIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; }
+
+        /* --- MOBILE (STACKED) --- */
+        @media (max-width: 992px) {
+            /* Reset calculations for mobile scrolling */
+            .split-wrapper { 
+                flex-direction: column; 
+                height: auto; 
+                margin-top: var(--header-height); 
+                overflow: visible; 
+                padding-bottom: 60px; 
+            }
+            .hero-pane { flex: auto; padding: 100px 20px 40px; align-items: center; text-align: center; }
+            .hero-pane h1 { font-size: 3rem; text-align: center; }
+            .hero-pane p { border-left: none; padding-left: 0; text-align: center; margin: 0 auto 30px; }
+            .scroll-hint { display: none; }
+            .gallery-pane { padding: 0 20px; }
+            .gallery-grid { height: 60vh; max-height: none; gap: 15px; }
+            nav { display: none; }
+            .navbar { justify-content: center; }
+            .contact-container { flex-direction: column; text-align: center; gap: 30px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="container-nav">
+            <div class="navbar">
+                <div class="logo">
+                    <a href="index.html"><span class="va">VA</span>Rendering</a>
+                </div>
+                <nav>
+                    <ul>
+                        <li><a href="index.html">Home</a></li>
+                        <li><a href="services.html">Services</a></li>
+                        <li><a href="gallery.html" style="color:var(--primary-orange); opacity:1;">Gallery</a></li>
+                        <li><a href="about.html">About</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <div class="split-wrapper">
+        
+        <div class="hero-pane">
+            <div id="particles"></div>
+            <h1>OUR WORK</h1>
+            <p>See the difference. From small repairs to complete transformations, we deliver finishes that last.</p>
+            <div class="scroll-hint">Scroll down for contact info</div>
+        </div>
+
+        <div class="gallery-pane">
+            <div class="gallery-grid">
+                <div class="project-card">
+                    <div class="project-image"><img src="images/vinny1.png" alt="Work 1"></div>
+                </div>
+                <div class="project-card">
+                    <div class="project-image"><img src="images/vinny2.png" alt="Work 2"></div>
+                </div>
+                <div class="project-card">
+                    <div class="project-image"><img src="images/vinny3.png" alt="Work 3"></div>
+                </div>
+                <div class="project-card">
+                    <div class="project-image"><img src="images/vinny4.png" alt="Work 4"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <section id="contact-bar">
+        <div class="contact-container">
+            <div class="contact-copy">
+                <h2>READY TO START?</h2>
+                <p>We can meet on-site within 48 hours.</p>
+            </div>
+            <a href="tel:0406687331" class="cta-button">Call 0406 687 331</a>
+        </div>
+    </section>
+
+    <footer>
+        &copy; 2025 VA Rendering.
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // 1. PARTICLE SYSTEM
+            const particleContainer = document.getElementById('particles');
+            if(particleContainer) {
+                const particleCount = 20; 
+                for (let i = 0; i < particleCount; i++) createEmber();
+
+                function createEmber() {
+                    const ember = document.createElement('div');
+                    ember.classList.add('ember');
+                    const size = Math.random() * 4 + 2 + 'px';
+                    ember.style.width = size; ember.style.height = size;
+                    ember.style.left = Math.random() * 100 + '%';
+                    ember.style.animationDuration = Math.random() * 5 + 5 + 's';
+                    ember.style.animationDelay = Math.random() * 5 + 's';
+                    particleContainer.appendChild(ember);
+                    ember.addEventListener('animationend', () => { ember.remove(); createEmber(); });
+                }
+            }
+
+            // 2. STAGGERED ENTRY ANIMATION
+            const galleryCards = document.querySelectorAll('.project-card');
+            galleryCards.forEach((card, index) => {
+                setTimeout(() => {
+                    card.classList.add('pop-in-visible');
+                }, 200 + (index * 100));
+            });
+        });
+    </script>
+</body>
+</html>
